@@ -1,0 +1,19 @@
+{
+  "glassdoor.com.br": {
+    "row_selector": "div[class*='SalariesList_SalaryCard']",
+    "mappings": {
+      "company": "p[class*='salary-card_EmployerName']",
+      "salary_raw": "div[class*='salary-card_BreakdownBold']",
+      "job_title": "section[class*='salary-card_TitleTrim']",
+      "location": "section[class*='salary-card_Location']"
+    }
+  },
+  "builtin.com": {
+    "row_selector": ".salary-row",
+    "mappings": {
+      "job_title": ".title",
+      "salary_raw": ".salary-amount",
+      "location": ".location"
+    }
+  }
+}
