@@ -7,6 +7,7 @@ import sqlite3
 import json
 import os
 import utils
+from dotenv import load_dotenv
 
 mcp = FastMCP("WebResearcher")
 # We'll use a local 'history.db' just for the scraper's deduplication logic
@@ -220,7 +221,7 @@ def log_automation_run(task_name: str, status: str, records_processed: int, note
     from datetime import datetime
     
     # We'll log this into our main portfolio database
-    LOG_DB = "C:/Users/T-Gamer/Projetos_IA/mcp-sqlite-manager/my_portfolio_data.db"
+    LOG_DB = os.environ.get("PORTFOLIO_DB_PATH")
     
     try:
         with sqlite3.connect(LOG_DB) as conn:
