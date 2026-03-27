@@ -210,5 +210,41 @@ def scrape_with_recipe(url: str) -> str:
         finally:
             browser.close()
 
+@mcp.tool()
+def log_automation_run(task_name: str, status: str, records_processed: int, notes: str = "") -> str:
+    """
+    Logs the result of an automated task to the database for audit purposes.
+    Status should be 'SUCCESS' or 'FAILED'.
+    """
+    import sqlite3
+    from datetime import datetime
+    
+    # We'll log this into our main portfolio database
+    LOG_DB = "C:/Users/T-Gamer/Projetos_IA/mcp-sqlite-manager/my_portfolio_data.db"
+    
+    try:
+        with sqlite3.connect(LOG_DB) as conn:
+            cursor = conn.cursor()
+            # Create the logs table if it doesn't exist
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS automation_logs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    timestamp TEXT,
+                    task_name TEXT,
+                    status TEXT,
+                    records_processed INTEGER,
+                    notes TEXT
+                )
+            """)
+            
+            cursor.execute("""
+                INSERT INTO automation_logs (timestamp, task_name, status, records_processed, notes)
+                VALUES (?, ?, ?, ?, ?)
+            """, (datetime.utcnow().isoformat(), task_name, status, records_processed, notes))
+            
+            return f"Log entry created for {task_name}."
+    except Exception as e:
+        return f"Error writing to log: {str(e)}"
+
 if __name__ == "__main__":
     mcp.run()
