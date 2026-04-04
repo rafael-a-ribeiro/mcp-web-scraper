@@ -1,5 +1,6 @@
 from mcp.server.fastmcp import FastMCP
 from playwright.sync_api import sync_playwright
+from playwright.async_api import async_playwright
 from pydantic import BaseModel, Field
 from typing import Optional
 from urllib.parse import urlparse
@@ -145,7 +146,7 @@ def save_scraping_recipe(domain: str, row_selector: str, mappings: dict) -> str:
         return f"Error saving recipe: {str(e)}"
 
 @mcp.tool()
-def scrape_with_recipe(url: str) -> str:
+async def scrape_with_recipe(url: str) -> str:
     """
     Scrapes salary data from a URL using a stored recipe from recipes.json.
     Automatically detects the domain and applies the correct selectors.
@@ -167,28 +168,32 @@ def scrape_with_recipe(url: str) -> str:
     
     recipe = recipes[domain]
 
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        context = browser.new_context(
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(headless=True)
+        context = await browser.new_context(
             user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
             viewport={"width": 1920, "height": 1080}
         )
-        page = context.new_page()
+        page = await context.new_page()
         
         try:
-            page.goto(url, wait_until="networkidle", timeout=30000)
+            await page.goto(url, wait_until="networkidle", timeout=30000)
             
             # Wait for salary cards to appear
-            page.wait_for_selector(recipe["row_selector"], timeout=15000)
+            await page.wait_for_selector(recipe["row_selector"], timeout=15000)
             
-            rows = page.query_selector_all(recipe["row_selector"])
+            rows = await page.query_selector_all(recipe["row_selector"])
             data_list = []
             
             for row in rows:
                 extracted = {}
                 for key, selector in recipe["mappings"].items():
-                    el = row.query_selector(selector)
-                    extracted[key] = el.inner_text().strip() if el else "N/A"
+                    el = await row.query_selector(selector)
+                    if el:
+                        text = await el.inner_text()
+                        extracted[key] = text.strip()
+                    else:
+                        extracted[key] = "N/A"
                 
                 # --- THE CURRENCY Pillar ---
                 currency_data = utils.extract_currency_info(extracted.get("salary_raw", ""))
@@ -209,7 +214,7 @@ def scrape_with_recipe(url: str) -> str:
         except Exception as e:
             return f"ERROR: Failed to scrape {url}. Reason: {str(e)}"
         finally:
-            browser.close()
+            await browser.close()
 
 @mcp.tool()
 def log_automation_run(task_name: str, status: str, records_processed: int, notes: str = "") -> str:
